@@ -1,13 +1,12 @@
 import urllib.request, urllib.error, urllib.robotparser, urllib.parse, time, os, json, re
 UA='Mozilla/5.0 (compatible; photo-community-bot/1.0; +https://photo-community.github.io/)'
-T={'dc':['https://gall.dcinside.com/board/lists/?id=dcbest'],
-'fm':['https://www.fmkorea.com/best'],
-'rw':['https://bbs.ruliweb.com/best'],
-'iv':['https://www.inven.co.kr/board/webzine/2097?my=chu'],
-'tq':['https://theqoo.net/hot'],
-'pn':['https://pann.nate.com/talk/ranking'],
-'iz':['https://www.instiz.net/','https://www.instiz.net/pt'],
-'c82':['https://www.82cook.com/entiz/enti.php?bn=15']}
+T={'fmhome':['https://www.fmkorea.com/'],
+'rwbbs':['https://bbs.ruliweb.com/best'],'rwm':['https://m.ruliweb.com/best'],'rwww':['https://www.ruliweb.com/'],
+'nate':['https://www.nate.com/'],'natem':['https://m.nate.com/'],
+'izhot':['https://www.instiz.net/hot.htm'],
+'tq':['https://theqoo.net/hot?page=2'],
+'dc':['https://gall.dcinside.com/board/lists/?id=dcbest&page=2&_dcbest=1'],
+'c82':['https://www.82cook.com/entiz/enti.php?bn=15&page=2']}
 def get(u):
     try:
         r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':UA,'Accept-Language':'ko'}),timeout=25)
