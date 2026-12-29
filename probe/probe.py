@@ -1,12 +1,22 @@
 import urllib.request, urllib.error, urllib.robotparser, urllib.parse, time, os, json, re
 UA='Mozilla/5.0 (compatible; photo-community-bot/1.0; +https://photo-community.github.io/)'
-T={'fmhome':['https://www.fmkorea.com/'],
-'rwbbs':['https://bbs.ruliweb.com/best'],'rwm':['https://m.ruliweb.com/best'],'rwww':['https://www.ruliweb.com/'],
-'nate':['https://www.nate.com/'],'natem':['https://m.nate.com/'],
-'izhot':['https://www.instiz.net/hot.htm'],
-'tq':['https://theqoo.net/hot?page=2'],
-'dc':['https://gall.dcinside.com/board/lists/?id=dcbest&page=2&_dcbest=1'],
-'c82':['https://www.82cook.com/entiz/enti.php?bn=15&page=2']}
+T={'fmhome':['https://www.fmkorea.com/'],'nate':['https://www.nate.com/'],'rw':['https://bbs.ruliweb.com/best']}
+def allowed(txt,path,agent='photo-community-bot'):
+    groups=[];cur=None;last=None
+    for l in txt.splitlines():
+        l=l.split('#')[0].strip()
+        if ':' not in l: continue
+        k,v=[x.strip() for x in l.split(':',1)];k=k.lower()
+        if k=='user-agent':
+            if last!='ua': cur=([],[]);groups.append(cur)
+            cur[0].append(v.lower());last='ua'
+        elif k in('allow','disallow') and cur: cur[1].append((k,v));last='r'
+        else: last='x' if cur and last!='ua' else last
+    g=[r for a,rs in groups if agent in a for r in rs] or [r for a,rs in groups if '*' in a for r in rs]
+    best=(-1,True)
+    for k,v in g:
+        if v and re.match(re.escape(v).replace(r'\*','.*').replace(r'\$','$'),path): best=max(best,(len(v),k=='allow'))
+    return best[1]
 def get(u):
     try:
         r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':UA,'Accept-Language':'ko'}),timeout=25)
@@ -19,7 +29,7 @@ for k,us in T.items():
     s,h,b,_=get(root+'/robots.txt'); open(f'out/{k}.robots.txt','wb').write(b[:20000])
     rp=urllib.robotparser.RobotFileParser(); rp.parse(b.decode('utf-8','replace').splitlines() if s==200 else [])
     for i,u in enumerate(us):
-        ok=rp.can_fetch('photo-community-bot',u) if s==200 else (s==404)
+        ok=allowed(b.decode('utf-8','replace'),u[len(root):]) if s==200 else (s==404)
         x={'id':k,'url':u,'robots':s,'allowed':ok}
         if ok:
             time.sleep(2); s2,h2,b2,f=get(u)
