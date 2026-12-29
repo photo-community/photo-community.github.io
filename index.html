@@ -40,7 +40,7 @@ h1{font-size:20px;line-height:1.2;margin:0 6px 0 0;font-weight:800;display:flex;
   <div class="seg" id="sort" role="group" aria-label="정렬"><button data-v="like">좋아요순</button><button data-v="cmt">댓글순</button><button data-v="view">방문순</button></div>
   <div class="find"><input id="q" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" aria-label="검색" placeholder="연예인 이름·단어 검색 ( / )"><button id="clear" aria-label="검색어 지우기" hidden>×</button></div>
   <div class="seg" id="mode" role="group" aria-label="보기"><button data-v="site">커뮤니티별</button><button data-v="all">통합 순위</button></div>
-  <select id="days" aria-label="기간"><option value="0">전체 기간</option><option value="1">오늘</option><option value="7">최근 7일</option></select>
+  <select id="days" aria-label="기간"><option value="2">어제·오늘</option><option value="0">최근 7일</option></select>
  </div>
  <div class="chips" id="cats" role="group" aria-label="카테고리"></div>
  <div class="names" id="names"></div>
@@ -92,16 +92,16 @@ const M={like:'좋아요',cmt:'댓글',view:'방문',at:'최신'};
 const cnt=k=>k==='at'?'작성 날짜가':M[k]+' 수가',idn=p=>+(p.url.match(/(\d+)$/)||[0,0])[1];
 const val=(p,k)=>k!=='at'?`${num(p[k])}<small>${M[k]}</small>`:!p.at?'-<small>날짜 미확인</small>':p.at.slice(0,10)===D.asof.slice(0,10)?`${esc(p.at.slice(11)||'오늘')}<small>${p.at.length>10?'오늘':'시간 미확인'}</small>`:`${esc(p.at.slice(5,10))}<small>${esc(p.at.slice(11)||'작성')}</small>`;
 const num=n=>n==null?'-':n>=1e8?(n/1e8).toFixed(1).replace('.0','')+'억':n>=1e4?(+(n/1e4).toFixed(1)).toLocaleString('ko')+'만':n.toLocaleString('ko');
-let D,st={sex:'a',sort:'like',mode:'site',cat:'',days:'0',q:'',open:{}};
+let D,st={sex:'a',sort:'like',mode:'site',cat:'',days:'2',q:'',open:{}};
 try{const o=JSON.parse(localStorage.getItem('cm-view')||'{}');for(const k of['sex','sort','mode','cat','days'])if(typeof o[k]==='string')st[k]=o[k]}catch{}
-if(!['site','all'].includes(st.mode))st.mode='site';
+if(!['site','all'].includes(st.mode))st.mode='site';if(!['0','2'].includes(st.days))st.days='2';
 const keep=()=>{try{const{sex,sort,mode,cat,days}=st;localStorage.setItem('cm-view',JSON.stringify({sex,sort,mode,cat,days}))}catch{}};
 const day=s=>{const[y,m,d]=s.split(' ')[0].split('.').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const norm=s=>s.toLowerCase().replace(/\s+/g,'');
 const siteOf=id=>D.sites.find(s=>s.id===id);
 const sum=(a,k)=>a.reduce((t,p)=>t+(p[k]||0),0);
 const inSex=s=>st.sex==='a'||s.sex===st.sex;
-const base=()=>D.posts.filter(p=>inSex(siteOf(p.site))&&(st.days==='0'||p.at&&day(D.asof)-day(p.at)<+st.days));
+const base=()=>D.posts.filter(p=>inSex(siteOf(p.site))&&(st.days==='0'||day(D.asof)-day(p.at||p.seen)<+st.days));
 const hit=p=>{const w=st.q.trim().split(/\s+/).filter(Boolean).map(norm);const t=norm(p.title+' '+p.who.join(' '));return w.every(x=>t.includes(x))};
 const order=(a,k)=>[...a].sort((x,y)=>k==='at'?(y.at||'').localeCompare(x.at||'')||(x.site===y.site?idn(y)-idn(x):(y.view??-1)-(x.view??-1)):(y[k]??-1)-(x[k]??-1)||(y.view??-1)-(x.view??-1));
 const mark=t=>{const w=st.q.trim();if(!w)return esc(t);const i=t.toLowerCase().indexOf(w.toLowerCase());return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+w.length))+'</mark>'+esc(t.slice(i+w.length))};
@@ -110,7 +110,7 @@ const row=(p,i,k,showSite,other)=>{const sub=[other&&'다른 인기글',showSite
 const icon=s=>`<span class="i" style="background:${esc(s.color)}">${esc(s.name[0])}</span>`;
 const goog=(s,q)=>'https://www.google.com/search?tbs=qdr:m&q='+encodeURIComponent('site:'+s.host+' '+q);
 const press=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
-const foot=()=>{$('foot').textContent=`데이터 기준 ${D.asof} · 테스트용으로 한 번 조회해 저장한 실제 게시물 ${D.posts.length}개이며 자동으로 갱신되지 않습니다. 수치는 조회하거나 검색에 잡힌 시점의 값입니다. 카테고리는 글이 많은 순서로 놓입니다. 월 방문 수는 waffleboard.io 2026년 12월 자료입니다.`;};
+const foot=()=>{$('foot').textContent=`${D.asof} 수집 · 글 ${D.posts.length}개 · 매일 아침 한 번 자동으로 새로 모으고 최근 7일 치를 보관합니다. 수치는 모은 시점의 값입니다. 카테고리는 제목에 든 낱말로 자동 분류해 틀릴 수 있습니다. 월 방문 수는 waffleboard.io 2026년 12월 자료입니다.`;};
 function draw(){
  press('sex',st.sex);press('sort',st.sort);press('mode',st.mode);$('days').value=st.days;$('clear').hidden=!st.q;
  const B=base(),q=st.q.trim(),F=B.filter(p=>q?hit(p):1);
@@ -118,7 +118,7 @@ function draw(){
  if(st.cat&&!D.cats[st.cat])st.cat='';
  $('cats').innerHTML=`<button data-c="" aria-pressed="${!st.cat}">전체<small>${F.length}</small></button>`+cs.map(x=>`<button data-c="${x.c}" aria-pressed="${st.cat===x.c}">${esc(D.cats[x.c])}<small>${x.n}</small></button>`).join('');
  const w={};B.forEach(p=>p.who.forEach(n=>{(w[n]??={k:0,n:0}).k+=p.cmt||0;w[n].n++}));
- $('names').innerHTML='<span>댓글 많은 이름</span>'+Object.entries(w).sort((a,b)=>b[1].k-a[1].k).filter(([n])=>D.people[n]?.kind!=='skip').slice(0,14).map(([n])=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('');
+ $('names').innerHTML='<span>댓글 많은 이름</span>'+Object.entries(w).sort((a,b)=>b[1].k-a[1].k).slice(0,14).map(([n])=>`<button data-n="${esc(n)}">${esc(n)}</button>`).join('');
  
  const L=F.filter(p=>!st.cat||p.cat.includes(st.cat));let h='';
  if(q){const by=D.sites.filter(s=>L.some(p=>p.site===s.id));
@@ -126,7 +126,7 @@ function draw(){
  const live=D.sites.filter(s=>!s.off&&inSex(s));
  if(st.mode==='all'){
   const a=order(L.filter(p=>p[st.sort]!=null),st.sort),miss=L.length-a.length,n=st.open.all?a.length:30;
-  if(miss)h+=`<p class="note">${cnt(st.sort)} 확인되지 않는 글 ${miss}개는 이 순위에서 뺐습니다.${st.sort==='like'?' 더쿠와 82쿡은 목록에 좋아요 수가 없고, 네이트판과 인스티즈는 거의 잡히지 않았습니다.':''}</p>`;
+  if(miss)h+=`<p class="note">${cnt(st.sort)} 확인되지 않는 글 ${miss}개는 이 순위에서 뺐습니다.${st.sort==='like'?' 좋아요 수는 디시인사이드와 인벤에서만 확인됩니다.':''}</p>`;
   h+=a.length?`<div class="big"><ol>${a.slice(0,n).map((p,i)=>row(p,i,st.sort,1)).join('')}</ol>${a.length>n?`<button class="more" data-o="all">${a.length-n}개 더 보기</button>`:''}</div>`:'<div class="big"><p class="empty">조건에 맞는 글이 없습니다.</p></div>';
  }else for(const[x,t]of[['m','남성이 많은 커뮤니티'],['f','여성이 많은 커뮤니티']]){
   const G=live.filter(s=>s.sex===x&&(!q||L.some(p=>p.site===s.id)));if(!G.length)continue;
@@ -138,7 +138,7 @@ function draw(){
   const rows=Math.max(1,Math.min(N,Math.max(...R.map(r=>r.o.length+r.z.length))));
   h+=`<h2 class="g">${t}</h2><div class="grid" data-n="${G.length}">`+R.map(({s,k,o,z})=>{
    const m=o.slice(0,rows),e=z.slice(0,Math.max(0,Math.min(rows,10)-m.length)),w=m.length+e.length;
-   const info=[q?`찾은 글 ${o.length}개`:`${name} 글 ${o.length}개`,k!==st.sort?`${M[st.sort]} 수가 거의 없어 ${M[k]}순`:`${M[k]}순`,s.search&&'웹 검색에 잡힌 글만'].filter(Boolean).join(' · ');
+   const info=[q?`찾은 글 ${o.length}개`:`${name} 글 ${o.length}개`,k!==st.sort?`${M[st.sort]} 수가 거의 없어 ${M[k]}순`:`${M[k]}순`,s.memo,s.last&&s.last.slice(0,10)!==D.asof.slice(0,10)&&`${s.last.slice(5,10)} 수집 글 (오늘 수집 실패)`].filter(Boolean).join(' · ');
    return `<section class="p" style="grid-row:span ${rows+2}"><div>${icon(s)}<div><h3>${esc(s.name)}</h3><span>${x==='m'?'남성':'여성'} ${s.rank}위 · 월 방문 ${num(s.visits)}</span></div></div><p>${esc(info)}</p>${w?`<ol style="grid-row:span ${w}">${m.map((p,i)=>row(p,i,k)).join('')}${e.map(p=>row(p,0,k,0,1)).join('')}</ol>`:''}${w<rows&&!q?'<span class="end">모아 둔 글은 여기까지입니다.</span>':''}</section>`}).join('')+'</div>'+(left>rows?`<button class="more all" data-o="${x}">커뮤니티마다 10개씩 더 보기</button>`:'')}
  const off=D.sites.filter(s=>s.off&&inSex(s));
  if(off.length)h+=`<section class="off"><h2>아직 연결하지 못한 커뮤니티 ${off.length}곳</h2><p>누르면 해당 사이트의 인기글 화면이 열립니다.</p><ul>${off.map(s=>`<li><a href="${esc(s.best)}" target="_blank" rel="noopener noreferrer">${icon(s)}<span><b>${esc(s.name)}</b><small>${s.sex==='m'?'남성':'여성'} ${s.rank}위 · ${esc(s.off)}</small></span></a></li>`).join('')}</ul></section>`;
@@ -156,6 +156,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 $('q').addEventListener('input',e=>{st.q=e.target.value;if(D)draw()});
 $('days').addEventListener('change',e=>{st.days=e.target.value;keep();if(D)draw()});
 addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}else if(e.key==='Escape'&&st.q){st.q=$('q').value='';draw()}});
-const start=()=>{fetch('data/posts.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;for(const p of D.posts)p.at=p.at||null;draw()}).catch(()=>{$('main').innerHTML='<p class="note">게시물을 불러오지 못했습니다. 새로고침해 주세요.</p>'})};
+// GitHub Actions가 매일 아침 data 브랜치에 올리는 파일을 읽는다
+const SRC=location.hostname.endsWith('github.io')?'https://raw.githubusercontent.com/photo-community/photo-community.github.io/data/posts.json':'data/posts.json';
+const start=()=>{fetch(SRC,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;for(const p of D.posts)p.at=p.at||null;draw()}).catch(()=>{$('main').innerHTML='<p class="note">게시물을 불러오지 못했습니다. 새로고침해 주세요.</p>'})};
 start();
 }</script></body></html>
