@@ -145,10 +145,11 @@ def p_tq(d):
 
 def p_iz(d):
     for r in d.select('.result_search'):
-        a, m = r.select_one('a[href]'), r.select('.minitext3')
+        a, m = r.select_one('a[href]'), [text(x) for x in r.select('.minitext3')]
+        n = lambda k: next((num(x) for x in m if x.startswith(k)), None)
         if a:
-            yield item(a['href'], text(r.select_one('.search_title')), text(r.select_one('.minitext2')), None,
-                       num(text(r.select_one('.cmt2'))) or 0, num(text(m[-1])) if len(m) > 1 else None, when(text(m[0])) if m else None)
+            yield item(a['href'], text(r.select_one('.search_title')), text(r.select_one('.minitext2')), n('좋아요'),
+                       num(text(r.select_one('.cmt2'))) or 0, n('조회'), when(m[0]) if m else None)
     for r in d.select('.realchart_item_a a[href]'):
         yield item(r['href'], re.sub(r'^정보/소식 ', '', text(r.select_one('.post_title'))), text(r.select_one('.minitext')), None, num(text(r.select_one('.cmt'))))
 
