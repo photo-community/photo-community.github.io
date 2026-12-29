@@ -1,0 +1,30 @@
+[
+ {
+  "id": "fmhome",
+  "url": "https://www.fmkorea.com/",
+  "robots": 200,
+  "allowed": true,
+  "status": 430,
+  "size": 7954,
+  "final": "https://www.fmkorea.com/",
+  "server": "nginx",
+  "ctype": "text/html; charset=UTF-8"
+ },
+ {
+  "id": "nate",
+  "url": "https://www.nate.com/",
+  "robots": 200,
+  "allowed": true,
+  "status": 200,
+  "size": 52362,
+  "final": "https://www.nate.com/",
+  "server": "nginx",
+  "ctype": "text/html; charset=utf-8"
+ },
+ {
+  "id": "rw",
+  "url": "https://bbs.ruliweb.com/best",
+  "robots": 0,
+  "allowed": false
+ }
+]
